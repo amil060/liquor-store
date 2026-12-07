@@ -1,0 +1,6 @@
+liquor_store
+run_tests
+*.o
+*.dSYM/
+.DS_Store
+data/backup.bin
