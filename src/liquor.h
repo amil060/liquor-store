@@ -24,7 +24,6 @@
 #define MAX_EXPIRY_YEAR 2100
 
 // inventory settings
-#define MAX_PRODUCTS 100
 #define FIRST_ID 1001
 
 // tolerance for comparing doubles
