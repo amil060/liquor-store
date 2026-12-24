@@ -1,0 +1,13 @@
+12
+1001;Jameson Original;WHISKEY;Irish Distillers;Ireland;40.00;700;45.90;12;15/3/2020;Baku Drinks LLC;+994 50 123 45 67;0/0/0
+1002;Xırdalan Lager;BEER;Baku Brewery;Azerbaijan;4.60;500;1.80;48;1/10/2026;Agro Trade;+994 55 765 43 21;1/4/2027
+1003;Heineken;BEER;Heineken NV;Netherlands;5.00;330;2.50;120;10/9/2026;Agro Trade;+994 55 765 43 21;10/6/2027
+1004;Chateau Margaux;WINE;Chateau Margaux;France;13.50;750;890.00;3;20/9/2015;Wine House;+994 70 222 33 44;20/9/2045
+1005;Moet Imperial;CHAMPAGNE;Moet Chandon;France;12.00;750;95.00;15;5/5/2022;Wine House;+994 70 222 33 44;5/5/2030
+1006;Absolut;VODKA;The Absolut Company;Sweden;40.00;1000;32.00;40;12/1/2025;Baku Drinks LLC;+994 50 123 45 67;0/0/0
+1007;Hennessy VS;COGNAC;Hennessy;France;40.00;700;78.50;9;8/11/2021;Premium Import;+994 51 987 65 43;0/0/0
+1008;Bacardi Carta Blanca;RUM;Bacardi;Puerto Rico;37.50;700;29.90;22;30/6/2024;Premium Import;+994 51 987 65 43;0/0/0
+1009;Bombay Sapphire;GIN;Bacardi;United Kingdom;40.00;700;41.00;0;14/2/2024;Premium Import;+994 51 987 65 43;0/0/0
+1010;Jose Cuervo Especial;TEQUILA;Jose Cuervo;Mexico;38.00;700;36.50;18;3/8/2023;Baku Drinks LLC;+994 50 123 45 67;0/0/0
+1011;Baileys Irish Cream;LIQUEUR;Diageo;Ireland;17.00;700;34.00;14;2/2/2026;Premium Import;+994 51 987 65 43;2/2/2028
+1012;Göygöl Şərabı;WINE;Göygöl Şərab Zavodu;Azerbaijan;12.50;750;14.90;30;18/10/2024;Agro Trade;+994 55 765 43 21;18/10/2029
