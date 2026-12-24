@@ -5,10 +5,11 @@
 #include "input.h"
 #include "inventory.h"
 #include "search.h"
+#include "sort.h"
 #include "storage.h"
 #include "menu.h"
 
-#define LAST_CHOICE 11
+#define LAST_CHOICE 12
 #define LAST_EDIT_CHOICE 12
 #define FIELDS_PER_LINE 3
 #define MAX_ABV 100
@@ -107,6 +108,13 @@ Liquor **create_view(const Inventory *inv)
     return view;
 }
 
+void fill_view(const Inventory *inv, Liquor *view[])
+{
+    for (int i = 0; i < inv->count; i++) {
+        view[i] = &inv->items[i];
+    }
+}
+
 void menu_show_all(const Inventory *inv)
 {
     Liquor **view = create_view(inv);
@@ -114,9 +122,7 @@ void menu_show_all(const Inventory *inv)
         return;
     }
 
-    for (int i = 0; i < inv->count; i++) {
-        view[i] = &inv->items[i];
-    }
+    fill_view(inv, view);
     print_table(view, inv->count);
     free(view);
 }
@@ -254,6 +260,23 @@ void menu_filter(const Inventory *inv)
 
     int found = filter_products(inv, category, country, low, high, view);
     print_results(view, found, inv->count);
+    free(view);
+}
+
+void menu_sort(const Inventory *inv)
+{
+    Liquor **view = create_view(inv);
+    if (view == NULL) {
+        return;
+    }
+
+    Field field = choose_field();
+    int order;
+    read_int("Order (1. ascending, 2. descending): ", 1, 2, &order, REQUIRED);
+
+    fill_view(inv, view);
+    sort_view(view, inv->count, field, order == 2);
+    print_table(view, inv->count);
     free(view);
 }
 
@@ -513,12 +536,13 @@ void print_menu(int count)
     printf(" 3. Show product details\n");
     printf(" 4. Search by one field\n");
     printf(" 5. Filter products\n");
-    printf(" 6. Edit product\n");
-    printf(" 7. Delete product\n");
-    printf(" 8. Undo last change\n");
-    printf(" 9. Statistics\n");
-    printf("10. Backup data\n");
-    printf("11. Restore from backup\n");
+    printf(" 6. Sort products\n");
+    printf(" 7. Edit product\n");
+    printf(" 8. Delete product\n");
+    printf(" 9. Undo last change\n");
+    printf("10. Statistics\n");
+    printf("11. Backup data\n");
+    printf("12. Restore from backup\n");
     printf(" 0. Exit\n");
 }
 
@@ -543,12 +567,13 @@ void run_menu(void)
         case 3: menu_details(&inv); break;
         case 4: menu_search(&inv); break;
         case 5: menu_filter(&inv); break;
-        case 6: menu_edit(&inv); break;
-        case 7: menu_delete(&inv); break;
-        case 8: menu_undo(&inv); break;
-        case 9: print_statistics(&inv); break;
-        case 10: menu_backup(&inv); break;
-        case 11: menu_restore(&inv); break;
+        case 6: menu_sort(&inv); break;
+        case 7: menu_edit(&inv); break;
+        case 8: menu_delete(&inv); break;
+        case 9: menu_undo(&inv); break;
+        case 10: print_statistics(&inv); break;
+        case 11: menu_backup(&inv); break;
+        case 12: menu_restore(&inv); break;
         case 0: printf("Goodbye!\n"); break;
         }
     } while (choice != 0);
