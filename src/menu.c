@@ -4,11 +4,14 @@
 #include "display.h"
 #include "input.h"
 #include "inventory.h"
+#include "search.h"
 #include "storage.h"
 #include "menu.h"
 
-#define LAST_CHOICE 9
+#define LAST_CHOICE 11
 #define LAST_EDIT_CHOICE 12
+#define FIELDS_PER_LINE 3
+#define MAX_ABV 100
 
 void print_success(const char message[])
 {
@@ -89,16 +92,25 @@ void menu_add(Inventory *inv)
     save_changes(inv);
 }
 
-void menu_show_all(const Inventory *inv)
+// the caller must free the result
+Liquor **create_view(const Inventory *inv)
 {
     if (inv->count == 0) {
         printf("No products yet.\n");
-        return;
+        return NULL;
     }
 
     Liquor **view = malloc(inv->count * sizeof(Liquor *));
     if (view == NULL) {
         print_error("Not enough memory.");
+    }
+    return view;
+}
+
+void menu_show_all(const Inventory *inv)
+{
+    Liquor **view = create_view(inv);
+    if (view == NULL) {
         return;
     }
 
@@ -115,6 +127,134 @@ void menu_details(const Inventory *inv)
     if (index != -1) {
         print_card(&inv->items[index]);
     }
+}
+
+Field choose_field(void)
+{
+    int choice;
+
+    for (int i = 0; i < FIELD_COUNT; i++) {
+        printf("%2d. %-15s", i + 1, field_names[i]);
+        if ((i + 1) % FIELDS_PER_LINE == 0 || i == FIELD_COUNT - 1) {
+            printf("\n");
+        }
+    }
+    read_int("Field: ", 1, FIELD_COUNT, &choice, REQUIRED);
+    return choice - 1;
+}
+
+void read_int_range(int min, int max, double *low, double *high)
+{
+    int lo = min;
+    int hi = max;
+
+    read_int("Min: ", min, max, &lo, OPTIONAL);
+    read_int("Max: ", lo, max, &hi, OPTIONAL);
+    *low = lo;
+    *high = hi;
+}
+
+void read_double_range(double min, double max, double *low, double *high)
+{
+    double lo = min;
+    double hi = max;
+
+    read_double("Min: ", min, max, &lo, OPTIONAL);
+    read_double("Max: ", lo, max, &hi, OPTIONAL);
+    *low = lo;
+    *high = hi;
+}
+
+void read_field_range(Field field, double *low, double *high)
+{
+    printf("Press Enter for no limit.\n");
+
+    switch (field) {
+    case FIELD_ID:
+        read_int_range(FIRST_ID, MAX_ID, low, high);
+        break;
+    case FIELD_ABV:
+        read_double_range(0, MAX_ABV, low, high);
+        break;
+    case FIELD_VOLUME:
+        read_int_range(MIN_VOLUME, MAX_VOLUME, low, high);
+        break;
+    case FIELD_PRICE:
+        read_double_range(MIN_PRICE, MAX_PRICE, low, high);
+        break;
+    case FIELD_STOCK:
+        read_int_range(MIN_STOCK, MAX_STOCK, low, high);
+        break;
+    case FIELD_BOTTLED_DAY:
+    case FIELD_EXPIRY_DAY:
+        read_int_range(1, 31, low, high);
+        break;
+    case FIELD_BOTTLED_MONTH:
+    case FIELD_EXPIRY_MONTH:
+        read_int_range(1, 12, low, high);
+        break;
+    default:
+        read_int_range(MIN_YEAR, MAX_EXPIRY_YEAR, low, high);
+        break;
+    }
+}
+
+void print_results(Liquor *view[], int found, int total)
+{
+    printf("\nFound %d of %d products.\n", found, total);
+    if (found > 0) {
+        print_table(view, found);
+    }
+}
+
+void menu_search(const Inventory *inv)
+{
+    Liquor **view = create_view(inv);
+    if (view == NULL) {
+        return;
+    }
+
+    Field field = choose_field();
+    int found;
+
+    if (is_text_field(field)) {
+        char part[NAME_SIZE];
+        read_text("Search for: ", part, NAME_SIZE, MIN_TEXT_LEN, MAX_TEXT_LEN, REQUIRED);
+        found = search_text(inv, field, part, view);
+    } else if (field == FIELD_CATEGORY) {
+        Category category = BEER;
+        read_category(&category, REQUIRED);
+        found = search_range(inv, field, category, category, view);
+    } else {
+        double low, high;
+        read_field_range(field, &low, &high);
+        found = search_range(inv, field, low, high, view);
+    }
+
+    print_results(view, found, inv->count);
+    free(view);
+}
+
+void menu_filter(const Inventory *inv)
+{
+    Liquor **view = create_view(inv);
+    if (view == NULL) {
+        return;
+    }
+
+    Category category = CATEGORY_COUNT;
+    char country[COUNTRY_SIZE] = "";
+    double low, high;
+
+    printf("Press Enter to skip a condition.\n");
+    read_category(&category, OPTIONAL);
+    read_text("Country: ", country, COUNTRY_SIZE, MIN_TEXT_LEN, MAX_COUNTRY_LEN, OPTIONAL);
+    printf("Price\n");
+    read_double_range(MIN_PRICE, MAX_PRICE, &low, &high);
+
+    int found = filter_products(inv, category, country, low, high, view);
+    print_results(view, found, inv->count);
+    free(view);
 }
 
 // abv and expiry date depend on the category
@@ -368,16 +508,18 @@ void print_menu(int count)
 {
     printf("\n" COLOR_BOLD "===== LIQUOR STORE =====" COLOR_RESET);
     printf("   Total products: %d\n", count);
-    printf("1. Add product\n");
-    printf("2. Show all products\n");
-    printf("3. Show product details\n");
-    printf("4. Edit product\n");
-    printf("5. Delete product\n");
-    printf("6. Undo last change\n");
-    printf("7. Statistics\n");
-    printf("8. Backup data\n");
-    printf("9. Restore from backup\n");
-    printf("0. Exit\n");
+    printf(" 1. Add product\n");
+    printf(" 2. Show all products\n");
+    printf(" 3. Show product details\n");
+    printf(" 4. Search by one field\n");
+    printf(" 5. Filter products\n");
+    printf(" 6. Edit product\n");
+    printf(" 7. Delete product\n");
+    printf(" 8. Undo last change\n");
+    printf(" 9. Statistics\n");
+    printf("10. Backup data\n");
+    printf("11. Restore from backup\n");
+    printf(" 0. Exit\n");
 }
 
 void run_menu(void)
@@ -399,12 +541,14 @@ void run_menu(void)
         case 1: menu_add(&inv); break;
         case 2: menu_show_all(&inv); break;
         case 3: menu_details(&inv); break;
-        case 4: menu_edit(&inv); break;
-        case 5: menu_delete(&inv); break;
-        case 6: menu_undo(&inv); break;
-        case 7: print_statistics(&inv); break;
-        case 8: menu_backup(&inv); break;
-        case 9: menu_restore(&inv); break;
+        case 4: menu_search(&inv); break;
+        case 5: menu_filter(&inv); break;
+        case 6: menu_edit(&inv); break;
+        case 7: menu_delete(&inv); break;
+        case 8: menu_undo(&inv); break;
+        case 9: print_statistics(&inv); break;
+        case 10: menu_backup(&inv); break;
+        case 11: menu_restore(&inv); break;
         case 0: printf("Goodbye!\n"); break;
         }
     } while (choice != 0);
