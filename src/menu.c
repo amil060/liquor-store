@@ -93,7 +93,6 @@ void menu_add(Inventory *inv)
     save_changes(inv);
 }
 
-// the caller must free the result
 Liquor **create_view(const Inventory *inv)
 {
     if (inv->count == 0) {
